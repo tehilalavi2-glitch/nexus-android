@@ -60,7 +60,9 @@ fun EBooksScreen(vm: NexusViewModel) {
                 if (isPdf) {
                     val dir = File(ctx.filesDir, "books").apply { mkdirs() }
                     val out = File(dir, "BOOK_${System.currentTimeMillis()}.pdf")
-                    ctx.contentResolver.openInputStream(uri)?.use { it.copyTo(out.outputStream()) }
+                    ctx.contentResolver.openInputStream(uri)?.use { input ->
+                        out.outputStream().use { output -> input.copyTo(output) }
+                    }
                     val pfd = ParcelFileDescriptor.open(out, ParcelFileDescriptor.MODE_READ_ONLY)
                     val renderer = PdfRenderer(pfd)
                     val pages = renderer.pageCount

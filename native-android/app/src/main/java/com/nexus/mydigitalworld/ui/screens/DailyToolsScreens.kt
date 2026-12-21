@@ -243,40 +243,56 @@ fun ClockScreen(vm: NexusViewModel) {
 }
 
 // ==================== 02. CALCULATOR ====================
-private fun evalArithmetic(raw: String): Double {
-    val s = raw.replace("×", "*").replace("÷", "/").replace("−", "-").replace(" ", "")
-    var i = 0
+private class ArithParser(private val s: String) {
+    private var i = 0
+
     fun parseExpr(): Double {
         var v = parseTerm()
         while (i < s.length && (s[i] == '+' || s[i] == '-')) {
-            val op = s[i++]; val r = parseTerm()
+            val op = s[i++]
+            val r = parseTerm()
             v = if (op == '+') v + r else v - r
         }
         return v
     }
-    fun parseTerm(): Double {
+
+    private fun parseTerm(): Double {
         var v = parseFactor()
         while (i < s.length && (s[i] == '*' || s[i] == '/')) {
-            val op = s[i++]; val r = parseFactor()
+            val op = s[i++]
+            val r = parseFactor()
             v = if (op == '*') v * r else if (r == 0.0) throw ArithmeticException("חלוקה באפס") else v / r
         }
         return v
     }
-    fun parseFactor(): Double {
+
+    private fun parseFactor(): Double {
         var sign = 1.0
-        while (i < s.length && (s[i] == '+' || s[i] == '-')) { if (s[i] == '-') sign *= -1; i++ }
+        while (i < s.length && (s[i] == '+' || s[i] == '-')) {
+            if (s[i] == '-') sign *= -1
+            i++
+        }
         var v: Double
         if (i < s.length && s[i] == '(') {
-            i++; v = parseExpr(); if (i < s.length && s[i] == ')') i++
+            i++
+            v = parseExpr()
+            if (i < s.length && s[i] == ')') i++
         } else {
             val st = i
             while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
             v = s.substring(st, i).toDouble()
         }
-        while (i < s.length && s[i] == '%') { v /= 100.0; i++ }
+        while (i < s.length && s[i] == '%') {
+            v /= 100.0
+            i++
+        }
         return sign * v
     }
-    return parseExpr()
+}
+
+private fun evalArithmetic(raw: String): Double {
+    val s = raw.replace("×", "*").replace("÷", "/").replace("−", "-").replace(" ", "")
+    return ArithParser(s).parseExpr()
 }
 
 @Composable

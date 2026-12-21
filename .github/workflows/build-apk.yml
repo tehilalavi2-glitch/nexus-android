@@ -50,7 +50,12 @@ jobs:
       - name: Build Native Debug APK
         working-directory: native-android
         run: |
-          gradle assembleDebug --no-daemon --stacktrace
+          set -o pipefail
+          if ! gradle assembleDebug --no-daemon --warning-mode=summary 2>&1 | tee /tmp/gradle-build.log; then
+            echo "===== ERROR SUMMARY ====="
+            grep -E '^e: |^FAILURE:|\* What went wrong:|Caused by:|Execution failed for task' -A 3 /tmp/gradle-build.log | tail -n 80 || true
+            exit 1
+          fi
 
       - name: Upload NEXUS Native Debug APK
         uses: actions/upload-artifact@v4

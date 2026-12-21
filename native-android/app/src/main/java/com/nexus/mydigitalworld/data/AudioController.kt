@@ -145,7 +145,9 @@ class NexusAudioPlayer(private val context: Context) {
 
     fun currentPositionMs(): Int = try { mediaPlayer?.currentPosition ?: 0 } catch (_: Exception) { 0 }
     fun durationMs(): Int = try { mediaPlayer?.duration ?: 0 } catch (_: Exception) { 0 }
-    fun seekToMs(ms: Int) = try { mediaPlayer?.seekTo(ms) } catch (_: Exception) {}
+    fun seekToMs(ms: Int) {
+        try { mediaPlayer?.seekTo(ms) } catch (_: Exception) {}
+    }
 
     fun stop() {
         playingAmbient = false
