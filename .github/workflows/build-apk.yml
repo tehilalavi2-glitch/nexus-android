@@ -1,4 +1,4 @@
-name: Build NEXUS APK
+name: Build NEXUS Native APK
 
 on:
   push:
@@ -8,16 +8,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -37,57 +32,29 @@ jobs:
           else
             echo "Warning - sdkmanager not found at $SDKMANAGER, relying on preinstalled SDK packages."
           fi
+          echo "sdk.dir=$SDK_ROOT" > native-android/local.properties
 
-      - name: Install web dependencies
-        run: npm install --legacy-peer-deps
-
-      - name: Build web app
-        run: npx vite build
-
-      - name: Install Capacitor 6
-        run: npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-
-      - name: Write Capacitor config
+      - name: Verify strictly offline native project
         run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.nexus.mydigitalworld",
-            "appName": "NEXUS",
-            "webDir": "dist"
-          }
-          EOF
+          if grep -rnE 'android\.permission\.INTERNET|android\.webkit\.WebView' native-android/app/src; then
+            echo "ERROR: Forbidden INTERNET permission or WebView usage detected!"
+            exit 1
+          fi
+          echo "OK: Pure Native Android project without WebView or INTERNET permission."
 
-      - name: Generate Android project and sync offline assets
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Native Debug APK
+        working-directory: native-android
         run: |
-          rm -rf android
-          npx cap add android
-          npx cap sync android
-          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-          node -e '
-            const fs = require("fs");
-            const p = "android/app/src/main/AndroidManifest.xml";
-            let xml = fs.readFileSync(p, "utf8");
-            const perms = [
-              "android.permission.RECORD_AUDIO",
-              "android.permission.MODIFY_AUDIO_SETTINGS"
-            ];
-            for (const perm of perms) {
-              if (!xml.includes(perm)) {
-                xml = xml.replace("</manifest>", `    <uses-permission android:name="${perm}" />\n</manifest>`);
-              }
-            }
-            fs.writeFileSync(p, xml);
-          '
+          gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-
-      - name: Upload NEXUS Debug APK
+      - name: Upload NEXUS Native Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEXUS-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: NEXUS-native-debug-apk
+          path: native-android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
