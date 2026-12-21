@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS — Your Personal Digital Universe",
+  "description": "מערכת דיגיטלית אישית מלאה במצב Offline עם 18 אפליקציות פנימיות, 4 כלי מערכת משולבים, שמירה מקומית מלאה וייצוא פרויקט Android Native (Kotlin + Jetpack Compose) עבור Android 9.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}

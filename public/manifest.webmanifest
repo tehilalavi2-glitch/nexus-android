@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "NEXUS — Your Personal Digital Universe",
+  "short_name": "NEXUS",
+  "description": "מערכת דיגיטלית אישית במצב Offline מלא עם 18 אפליקציות פנימיות ו-4 כלי מערכת.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#06090C",
+  "background_color": "#06090C",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
