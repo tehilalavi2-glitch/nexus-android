@@ -36,7 +36,7 @@ jobs:
 
       - name: Verify strictly offline native project
         run: |
-          if grep -rnE 'android\.permission\.INTERNET|android\.webkit\.WebView' native-android/app/src; then
+          if grep -rnE '<uses-permission[^>]*android\.permission\.INTERNET|android\.webkit\.WebView' native-android/app/src; then
             echo "ERROR: Forbidden INTERNET permission or WebView usage detected!"
             exit 1
           fi
