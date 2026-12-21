@@ -35,7 +35,7 @@ jobs:
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
             "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
           else
-            echo "Warning: sdkmanager not found at $SDKMANAGER, relying on preinstalled SDK packages."
+            echo "Warning - sdkmanager not found at $SDKMANAGER, relying on preinstalled SDK packages."
           fi
 
       - name: Install web dependencies
@@ -48,17 +48,36 @@ jobs:
         run: npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
       - name: Write Capacitor config
-        run: printf '{\n  "appId": "com.nexus.mydigitalworld",\n  "appName": "NEXUS",\n  "webDir": "dist"\n}\n' > capacitor.config.json
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.nexus.mydigitalworld",
+            "appName": "NEXUS",
+            "webDir": "dist"
+          }
+          EOF
 
-      - name: Generate Android project & sync offline assets
+      - name: Generate Android project and sync offline assets
         run: |
           rm -rf android
           npx cap add android
           npx cap sync android
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-          if ! grep -q "android.permission.RECORD_AUDIO" android/app/src/main/AndroidManifest.xml; then
-            sed -i 's|</manifest>|    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
-          fi
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS"
+            ];
+            for (const perm of perms) {
+              if (!xml.includes(perm)) {
+                xml = xml.replace("</manifest>", `    <uses-permission android:name="${perm}" />\n</manifest>`);
+              }
+            }
+            fs.writeFileSync(p, xml);
+          '
 
       - name: Build Debug APK
         run: |
